@@ -10,7 +10,7 @@
  * Author URI:        https://www.olsavsky.cz
  * Licence:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Update URI:        https://github.com/olsavsky/mo-easy-tools
+ * Update URI:        https://github.com/MarekTP/mo-easy-tools
  * Text Domain:       motools
  * Domain Path:       /languages
  */
