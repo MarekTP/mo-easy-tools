@@ -1,0 +1,93 @@
+/**
+ * Plugin Name:       MO Tools
+ * Plugin URI:        https://olsavsky.cz
+ * Description:       Common functions used in Marek Olsavsky works: Meaurements codes, sharing bar, hide unnecessary info
+ * Version:           0.1.0
+ * Requires at least: 5.9
+ * Requires PHP:      7.0
+ * Author:            Marek Olšavský
+ * Author URI:        https://www.olsavsky.cz
+ * Licence:           GPLv2 or later
+ * License URI:       https://www.gnu.org/licenses/pl-2.0.html
+ * Update URI:        https://example.com/my-plugin
+ * Text Domain:       motools
+ * Domain Path:       /languages
+*/
+
+/**
+ *display blocks
+ */
+
+div.admingroup {
+    border: 1px solid #cccccc;
+    border-radius: .5rem;
+    padding: 0.5rem;
+    margin: 1rem;
+}
+
+/**
+ * Checkbox Toggle UI
+ */
+ input[type="checkbox"].mo-ui-toggle {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+
+    -webkit-tap-highlight-color: transparent;
+
+    width: auto;
+    height: auto;
+    vertical-align: middle;
+    position: relative;
+    border: 0;
+    outline: 0;
+    cursor: pointer;
+    margin: 0 4px;
+    background: none;
+    box-shadow: none;
+}
+input[type="checkbox"].mo-ui-toggle:focus {
+    box-shadow: none;
+}
+input[type="checkbox"].mo-ui-toggle:after {
+    content: '';
+    font-size: 8px;
+    font-weight: 400;
+    line-height: 18px;
+    text-indent: -14px;
+    color: #ffffff;
+    width: 36px;
+    height: 18px;
+    display: inline-block;
+    background-color: #cccccc;
+    border-radius: 72px;
+    box-shadow: 0 0 12px rgb(0 0 0 / 15%) inset;
+}
+input[type="checkbox"].mo-ui-toggle:before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    display: block;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    margin: 0;
+    border-radius: 50%;
+    background-color: #ffffff;
+}
+input[type="checkbox"].mo-ui-toggle:checked:before {
+    left: 20px;
+    margin: 0;
+    background-color: #ffffff;
+}
+input[type="checkbox"].mo-ui-toggle,
+input[type="checkbox"].mo-ui-toggle:before,
+input[type="checkbox"].mo-ui-toggle:after,
+input[type="checkbox"].mo-ui-toggle:checked:before,
+input[type="checkbox"].mo-ui-toggle:checked:after {
+    transition: ease .15s;
+}
+input[type="checkbox"].mo-ui-toggle:checked:after {
+    content: 'ON';
+    background-color: #6699cc;
+}
