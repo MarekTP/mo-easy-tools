@@ -5,6 +5,10 @@
  * Licence: GPLv2 or Later
  * 
  */
+ 
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 class MOLib {
 

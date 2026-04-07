@@ -5,7 +5,7 @@
  * @package motools
  */
 
-class cMOTools_Admin_View extends stdClass {
+class cMOTools_Admin_View {
 
     private array $settings = [];
 
@@ -94,9 +94,9 @@ class cMOTools_Admin_View extends stdClass {
         $secure = $s['smtp_secure'] ?? 'tls';
         echo '<p><label for="smtp_secure">' . esc_html__( 'Encryption', 'motools' ) . '</label> ';
         echo '<select id="smtp_secure" name="smtp[smtp_secure]">';
-        foreach ( [ 'tls' => 'STARTTLS (port 587)', 'ssl' => 'SSL/TLS (port 465)', '' => __( 'None', 'motools' ) ] as $val => $label ) {
-            printf( '<option value="%s"%s>%s</option>', esc_attr( $val ), selected( $secure, $val, false ), esc_html( $label ) );
-        }
+        foreach ( [ 'tls' => ['label' => 'STARTTLS (port 587)', 'port' => 587], 'ssl' => ['label' => 'SSL/TLS (port 465)', 'port' => 465], '' => ['label' => __( 'None', 'motools' ), 'port' => 25] ] as $val => $opt ) {
+			printf( '<option value="%s" data-port="%d"%s>%s</option>', esc_attr( $val ), $opt['port'], selected( $secure, $val, false ), esc_html( $opt['label'] ) );
+		}
         echo '</select></p>';
 
         // Auth
@@ -116,6 +116,7 @@ class cMOTools_Admin_View extends stdClass {
         echo '<input id="smtp_password" name="smtp[smtp_password]" type="password" autocomplete="current-password" placeholder="' . esc_attr__( 'Leave empty to keep current', 'motools' ) . '"></p>';
 
         echo '</div>'; // smtpgroup
+        echo '<p class="description">' . esc_html__( 'Use a dedicated app password, not your main account password.', 'motools' ) . '</p>';
     }
 
     private function hideinfo(): void {

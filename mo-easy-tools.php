@@ -20,6 +20,17 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+require_once plugin_dir_path(__FILE__) . 'vendor/autoload.php';
+
+use YahnisElsts\PluginUpdateChecker\v5\PucFactory;
+
+$updateChecker = PucFactory::buildUpdateChecker(
+    'https://github.com/MarekTP/mo-easy-tools/',
+    __FILE__,
+    'mo-easy-tools'
+);
+$updateChecker->getVcsApi()->enableReleaseAssets();
+
 // Plugin constants — verze jako string (důležité pro WP a porovnávání)
 define( 'MOTOOLS_VERSION',   '0.6.0', false );
 define( 'MOTOOLS_DBVERSION', '0.1',   false );
@@ -28,6 +39,7 @@ define( 'MOTOOLS_PATH',      plugin_dir_path( __FILE__ ), false );
 define( 'MOTOOLS_URL',       plugin_dir_url( __FILE__ ),  false );
 define( 'MOTOOLS_MINIMAL_PHP', '8.1', false );
 
+require_once MOTOOLS_PATH . 'vendor/autoload.php';
 require_once MOTOOLS_PATH . 'lib/molib.php';
 require_once MOTOOLS_PATH . 'motools-user.php';
 
@@ -97,7 +109,6 @@ class cMOTools {
         }
 
         // Načtení překladů — musí být na 'init' nebo dříve
-        //add_action( 'init', [ $this, 'load_textdomain' ] );
         add_action( 'plugins_loaded', [ $this, 'load_textdomain' ] );
 
         // Hooks pro aktivaci/deaktivaci
@@ -120,23 +131,13 @@ class cMOTools {
 		} else {
 			$this->settings = $this->defaults;
 		}
-		$this->settings['database'] = MOTOOLS_DBVERSION;
-        /*
-        $stored = get_option( 'mot_settings', null );
-        if ( $stored !== null ) {
-            $stored = maybe_unserialize( $stored );
-        }
-
-        if ( is_array( $stored ) ) {
-            $this->current_db = $stored['database'] ?? '';
-            $this->settings   = MOLib::array_merge_recursive_distinct( $this->defaults, $stored );
-        } else {
-            $this->settings = $this->defaults;
-        }
-        */
         
         // DB verzi neměníme ze stored — zachovat aktuální
         $this->settings['database'] = MOTOOLS_DBVERSION;
+        
+        if ( ! empty( $this->settings['images']['lanczos'] ) ) {
+            require_once MOTOOLS_PATH . 'includes/motools-lanczos.php';
+        }
         
         // Vždy instancovat user část — potřebujeme hooky i v admin kontextu (upload)
 		$user = new cMOTools_user( $this->settings );

@@ -13,7 +13,7 @@ class motools_activation {
             wp_die(
                 sprintf(
                     /* translators: 1: required PHP version, 2: current PHP version */
-                    esc_html__( 'MO Easy Tools requires PHP %1$s or higher. This server runs PHP %2$s.', 'motools' ),
+                    'MO Easy Tools requires PHP %1$s or higher. This server runs PHP %2$s.',
                     MOTOOLS_MINIMAL_PHP,
                     PHP_VERSION
                 )

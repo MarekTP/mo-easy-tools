@@ -17,6 +17,7 @@ class cMOTAdmin {
     public function __construct( string $plugin_name, array $settings ) {
         $this->plugin_name = $plugin_name;
         $this->settings    = $settings;
+        $this->currentForm = 'measures';
         
         $this->tabs = [
 			'commsets'      => [ 'title' => 'WP Common settings', 'minrole' => 'activate_plugins' ],
@@ -27,24 +28,8 @@ class cMOTAdmin {
 			'pluginfo'      => [ 'title' => 'Plugin info',         'minrole' => 'read' ],
 		];
 
-        // SVG MIME typy v admin oblasti (upload)
-        if ( $this->settings['images']['svgenabled'] ?? false ) {
-            add_filter( 'upload_mimes', function ( array $mimes ): array {
-                $mimes['svg']  = 'image/svg+xml';
-                $mimes['svgz'] = 'image/svg+xml';
-                return $mimes;
-            } );
-            add_filter( 'wp_check_filetype_and_ext', function ( array $data, string $file, string $filename ): array {
-                if ( str_ends_with( strtolower( $filename ), '.svg' ) ) {
-                    $data['ext']  = 'svg';
-                    $data['type'] = 'image/svg+xml';
-                }
-                return $data;
-            }, 10, 3 );
-        }
-
         add_action( 'admin_menu', [ $this, 'motools_menu' ] );
-        $this->settings_page();
+        //$this->settings_page();
     }
 
     public function motools_menu(): void {
@@ -82,6 +67,7 @@ class cMOTAdmin {
     }
 
     public function options_page_view(): void {
+		$this->settings_page();
         $view = new cMOTools_Admin_View();
         $view->motools_enqueue_scripts();
 
@@ -127,7 +113,7 @@ class cMOTAdmin {
                 $this->settings['smtp']['smtp_secure']   = in_array( $values['smtp']['smtp_secure'] ?? '', [ 'tls', 'ssl', '' ], true )
                     ? $values['smtp']['smtp_secure']
                     : 'tls';
-                $this->settings['smtp']['smtp_user']     = sanitize_email( $values['smtp']['smtp_user'] ?? '' );
+                $this->settings['smtp']['smtp_user'] = sanitize_text_field( $values['smtp']['smtp_user'] ?? '' );
                 // Heslo ukládat jen pokud bylo zadáno (nepřepsat prázdným polem)
                 if ( ! empty( $values['smtp']['smtp_password'] ) ) {
                     $this->settings['smtp']['smtp_password'] = $values['smtp']['smtp_password'];

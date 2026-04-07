@@ -5,33 +5,6 @@
  * @package motools
  */
 
-
-add_action( 'after_setup_theme', function () {
-    if ( ! class_exists( 'WP_Image_Editor_Imagick', false ) ) {
-        if ( ! file_exists( ABSPATH . WPINC . '/class-wp-image-editor-imagick.php' ) ) {
-            return;
-        }
-        require_once ABSPATH . WPINC . '/class-wp-image-editor.php';
-        require_once ABSPATH . WPINC . '/class-wp-image-editor-imagick.php';
-    }
-    if ( ! class_exists( 'WP_Image_Editor_Imagick', false ) ) {
-        return; // Imagick extension není dostupná
-    }
-    if ( class_exists( 'WP_Image_Editor_Imagick_Lanczos', false ) ) {
-        return;
-    }
-    class WP_Image_Editor_Imagick_Lanczos extends WP_Image_Editor_Imagick {
-        protected function thumbnail_image( $dst_w, $dst_h, $filter_name = 'FILTER_LANCZOS', $strip_meta = true ) {
-            $result = parent::thumbnail_image( $dst_w, $dst_h, 'FILTER_LANCZOS', $strip_meta );
-            if ( ! is_wp_error( $result ) && $this->image instanceof Imagick ) {
-                $this->image->unsharpMaskImage( 0, 0.5, 1.0, 0 );
-            }
-            return $result;
-        }
-    }
-} );
-
-
 class cMOTools_user {
 
     private array $settings;
@@ -40,20 +13,24 @@ class cMOTools_user {
         $this->settings = $settings;
     }
 
-    public function run(): void {
-        $this->hide_info();
-        $this->hide_rss();
-        $this->add_measures();
-        $this->handle_images();
-        $this->handle_smtp();
+    /** Hooky potřebné i v admin kontextu (upload). */
+	public function init_hooks(): void {
+		$this->handle_images();
+		$this->handle_smtp();
+	}
 
-        // Speculative loading (prefetch/prerender) — volitelně vypnout
-        if ( true === $this->settings['common']['enable_speculative'] ) {
-            add_filter( 'wp_preload_resources', '__return_false' );
-            // WordPress 6.8+: speculation rules
-            add_filter( 'wp_speculation_rules_configuration', '__return_false' );
-        }
-    }
+	/** Hooky pouze pro frontend. */
+	public function run(): void {
+		$this->hide_info();
+		$this->hide_rss();
+		$this->add_measures();
+
+		if ( true === ( $this->settings['common']['enable_speculative'] ?? false ) ) {
+			add_filter( 'wp_preload_resources', '__return_false' );
+			add_filter( 'wp_speculation_rules_configuration', '__return_false' );
+		}
+	}
+
 
     // -------------------------------------------------------------------------
     // Hide info
@@ -171,124 +148,50 @@ class cMOTools_user {
                 add_filter( 'wp_handle_upload', [ $this, 'sanitize_svg_on_upload' ] );
             }
         }
-
         // Lanczos resize + doostření (PHP 8.1+, vyžaduje Imagick)
         if ( true === ( $img['lanczos'] ?? false ) ) {
             $this->register_lanczos_editor();
         }
+        
+        if ( true === ( $img['deleteoriginal'] ?? false ) ) {
+            add_filter( 'wp_generate_attachment_metadata', function ( array $metadata, int $attachment_id ): array {
+                $filepath = get_attached_file( $attachment_id );
+                if ( $filepath && file_exists( $filepath ) ) {
+                    wp_delete_file( $filepath );
+                }
+                return $metadata;
+            }, 10, 2 );
+        }
     }
 
     /**
-     * Sanitizace SVG souboru po uploadu.
-     * Odstraní nebezpečné tagy a atributy (XSS vektory).
-     */
-    public function sanitize_svg_on_upload( array $file ): array {
-        if ( ( $file['type'] ?? '' ) !== 'image/svg+xml' ) {
-            return $file;
-        }
+	 * Sanitizace SVG souboru po uploadu.
+	 * Používá enshrined/svg-sanitize — battle-tested knihovnu (Safe SVG, Drupal, TYPO3).
+	 */
+	public function sanitize_svg_on_upload( array $file ): array {
+		if ( ( $file['type'] ?? '' ) !== 'image/svg+xml' ) {
+			return $file;
+		}
 
-        $content = file_get_contents( $file['file'] );
-        if ( false === $content ) {
-            return $file;
-        }
+		$content = file_get_contents( $file['file'] );
+		if ( false === $content ) {
+			return $file;
+		}
 
-        $sanitized = $this->sanitize_svg( $content );
-        if ( false === $sanitized ) {
-            // Sanitizace selhala — odmítnout upload
-            $file['error'] = __( 'SVG file contains unsafe content and was rejected.', 'motools' );
-            return $file;
-        }
+		$sanitizer = new \enshrined\svgSanitize\Sanitizer();
+		$sanitizer->removeRemoteReferences( true );
+		$sanitizer->minify( false );
 
-        file_put_contents( $file['file'], $sanitized );
-        return $file;
-    }
+		$sanitized = $sanitizer->sanitize( $content );
 
-    /**
-     * SVG sanitizer.
-     *
-     * Zakázané elementy: script, foreignObject
-     * Zakázané atributy: on* event handlery, href="javascript:...", xlink:href="javascript:..."
-     * Zakázané protokoly v href/src/action: javascript:, data: (kromě image/*)
-     */
-    //private function sanitize_svg( string $svg ): string|false {
-    private function sanitize_svg( string $svg ): string|bool {
-        // Základní validace — musí začít XML nebo SVG deklarací
-        $trimmed = ltrim( $svg );
-        if ( ! str_starts_with( $trimmed, '<?xml' ) && ! str_starts_with( $trimmed, '<svg' ) ) {
-            return false;
-        }
+		if ( false === $sanitized || '' === $sanitized ) {
+			$file['error'] = __( 'SVG file contains unsafe content and was rejected.', 'motools' );
+			return $file;
+		}
 
-        $dom = new DOMDocument();
-        $dom->formatOutput = false;
-
-        // Potlačit PHP warnings pro nevalidní XML
-        $prev = libxml_use_internal_errors( true );
-        $loaded = $dom->loadXML( $svg, LIBXML_NONET );
-        libxml_clear_errors();
-        libxml_use_internal_errors( $prev );
-
-        if ( ! $loaded ) {
-            return false;
-        }
-
-        $xpath = new DOMXPath( $dom );
-
-        // Zakázané elementy
-        $banned_tags = [ 'script', 'foreignObject', 'iframe', 'object', 'embed', 'base' ];
-        foreach ( $banned_tags as $tag ) {
-            foreach ( $xpath->query( '//' . $tag ) ?: [] as $node ) {
-                $node->parentNode?->removeChild( $node );
-            }
-            // Namespace varianty (svg:script apod.)
-            foreach ( $xpath->query( '//*[local-name()="' . $tag . '"]' ) ?: [] as $node ) {
-                $node->parentNode?->removeChild( $node );
-            }
-        }
-
-        // Zakázané atributy — projít všechny elementy
-        foreach ( $xpath->query( '//*' ) ?: [] as $element ) {
-            if ( ! $element instanceof DOMElement ) {
-                continue;
-            }
-            $attrs_to_remove = [];
-            foreach ( $element->attributes as $attr ) {
-                $name  = strtolower( $attr->name );
-                $value = $attr->value;
-
-                // on* event handlery (onclick, onload, onerror, …)
-                if ( str_starts_with( $name, 'on' ) ) {
-                    $attrs_to_remove[] = $attr->name;
-                    continue;
-                }
-
-                // href / xlink:href / action / src — zakázat javascript: a data: (ne data:image/*)
-                if ( in_array( $name, [ 'href', 'xlink:href', 'action', 'src', 'formaction' ], true ) ) {
-                    $v = strtolower( trim( $value ) );
-                    // Odstranit whitespace/zero-width chars před protokolem
-                    $v_clean = preg_replace( '/[\x00-\x1F\x7F\xAD\s]/u', '', $v );
-                    if (
-                        str_starts_with( $v_clean, 'javascript:' ) ||
-                        ( str_starts_with( $v_clean, 'data:' ) && ! str_starts_with( $v_clean, 'data:image/' ) )
-                    ) {
-                        $attrs_to_remove[] = $attr->name;
-                    }
-                }
-            }
-            foreach ( $attrs_to_remove as $attr_name ) {
-                $element->removeAttribute( $attr_name );
-            }
-        }
-
-        // Processing instructions (<?php ... ? > apod.) odstranit
-        foreach ( $xpath->query( '//processing-instruction()' ) ?: [] as $pi ) {
-            if ( strtolower( $pi->target ) !== 'xml' ) {
-                $pi->parentNode?->removeChild( $pi );
-            }
-        }
-
-        $result = $dom->saveXML();
-        return ( false !== $result ) ? $result : false;
-    }
+		file_put_contents( $file['file'], $sanitized );
+		return $file;
+	}
 
     /**
      * Registrace vlastního image editoru s Lanczos filtrem.
