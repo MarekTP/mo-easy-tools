@@ -3,7 +3,7 @@
  * Plugin Name:       MO Easy Tools
  * Plugin URI:        https://www.olsavsky.cz
  * Description:       Common functions for WordPress: measurement codes, SVG support, image quality, hide unnecessary info, SMTP.
- * Version:           0.6.1
+ * Version:           0.6.2
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Marek Olšavský
@@ -20,7 +20,17 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-require_once plugin_dir_path(__FILE__) . 'vendor/autoload.php';
+// Plugin constants — verze jako string (důležité pro WP a porovnávání)
+define( 'MOTOOLS_VERSION', get_file_data( __FILE__, [ 'Version' => 'Version' ] )['Version'] );
+define( 'MOTOOLS_DBVERSION', '0.1',   false );
+define( 'MOTOOLS_BASENAME',  plugin_basename( __FILE__ ), false );
+define( 'MOTOOLS_PATH',      plugin_dir_path( __FILE__ ), false );
+define( 'MOTOOLS_URL',       plugin_dir_url( __FILE__ ),  false );
+define( 'MOTOOLS_MINIMAL_PHP', '8.1', false );
+
+require_once MOTOOLS_PATH . 'vendor/autoload.php';
+require_once MOTOOLS_PATH . 'lib/molib.php';
+require_once MOTOOLS_PATH . 'motools-user.php';
 
 use YahnisElsts\PluginUpdateChecker\v5\PucFactory;
 
@@ -31,17 +41,6 @@ $updateChecker = PucFactory::buildUpdateChecker(
 );
 $updateChecker->getVcsApi()->enableReleaseAssets();
 
-// Plugin constants — verze jako string (důležité pro WP a porovnávání)
-define( 'MOTOOLS_VERSION',   '0.6.0', false );
-define( 'MOTOOLS_DBVERSION', '0.1',   false );
-define( 'MOTOOLS_BASENAME',  plugin_basename( __FILE__ ), false );
-define( 'MOTOOLS_PATH',      plugin_dir_path( __FILE__ ), false );
-define( 'MOTOOLS_URL',       plugin_dir_url( __FILE__ ),  false );
-define( 'MOTOOLS_MINIMAL_PHP', '8.1', false );
-
-require_once MOTOOLS_PATH . 'vendor/autoload.php';
-require_once MOTOOLS_PATH . 'lib/molib.php';
-require_once MOTOOLS_PATH . 'motools-user.php';
 
 class cMOTools {
 
@@ -69,8 +68,8 @@ class cMOTools {
         ],
         'images'               => [
             'svgenabled'     => false,
-            'svgsanitize'    => false,  // sanitizace SVG při uploadu
-            'lanczos'        => false,  // Lanczos resize + doostření pro PNG
+            'svgsanitize'    => false,  // sanitize SVG at upload
+            'lanczos'        => false,  // Lanczos resize + sharpening; PNG
             'deleteoriginal' => false,
         ],
         'smtp'                 => [
@@ -149,15 +148,6 @@ class cMOTools {
 		} else {
 			$user->run();
 		}
-		/*
-        if ( is_admin() ) {
-            require_once MOTOOLS_PATH . 'admin/motools-admin.php';
-            new cMOTAdmin( 'MO Easy Tools', $this->settings );
-        } else {
-            $user = new cMOTools_user( $this->settings );
-            $user->run();
-        }
-        */
     }
 
     /** Načtení .mo souboru s překlady. */

@@ -59,6 +59,13 @@ class cMOTools_user {
         if ( $this->hi( $h, 'hideall' ) || $this->hi( $h, 'hideshortlinkheader' ) ) {
             remove_action( 'template_redirect', 'wp_shortlink_header', 11 );
         }
+        if ( $this->hi( $h, 'hideall' ) || $this->hi( $h, 'hiderpc' ) ) {
+            add_filter( 'xmlrpc_enabled', '__return_false' );
+            add_filter( 'wp_headers', function ( array $headers ): array {
+                unset( $headers['X-Pingback'] );
+                return $headers;
+            } );
+        }
     }
 
     /** Bezpečné čtení bool hodnoty z pole hideinfo. */

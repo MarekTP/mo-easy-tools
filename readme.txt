@@ -4,7 +4,7 @@ Tags: seo, smtp, svg, analytics, optimization
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.6.0
+Stable tag: 0.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,6 +28,11 @@ MO Easy Tools is a lightweight utility plugin for WordPress providing:
 3. Go to **MO Easy Tools** in the admin menu
 
 == Changelog ==
+
+= 0.6.2 =
+* cleanup double requires
+* cleanup CSS, js
+* implemented hide XML-RPC
 
 = 0.6.1 =
 * Initial public distribution
