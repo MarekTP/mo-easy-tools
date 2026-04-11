@@ -29,6 +29,9 @@ MO Easy Tools is a lightweight utility plugin for WordPress providing:
 
 == Changelog ==
 
+= 0.6.1 =
+* Initial public distribution
+
 = 0.6.0 =
 * SVG sanitizer (DOMDocument based, removes scripts and XSS vectors)
 * Lanczos image resize with unsharp mask

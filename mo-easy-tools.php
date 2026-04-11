@@ -3,7 +3,7 @@
  * Plugin Name:       MO Easy Tools
  * Plugin URI:        https://www.olsavsky.cz
  * Description:       Common functions for WordPress: measurement codes, SVG support, image quality, hide unnecessary info, SMTP.
- * Version:           0.6.0
+ * Version:           0.6.1
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Marek Olšavský
